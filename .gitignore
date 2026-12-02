@@ -38,3 +38,7 @@ env/
 htmlcov/
 .coverage
 .pytest_cache/
+
+# Project configs (contain site coordinates)
+projects/*.json
+!projects/example.json

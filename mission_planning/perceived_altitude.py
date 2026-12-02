@@ -1,87 +1,40 @@
-#
+# Pressure and density altitude from station pressure and temperature.
+# Formulas: National Weather Service, https://www.weather.gov/epz/wxcalc_pressurealtitude
+# and https://www.weather.gov/epz/wxcalc_densityaltitude
+# Use station pressure (the pressure at the site), not the sea-level altimeter setting.
 
-import numpy as np
-import matplotlib.pyplot as plt
+M_PER_FT = 0.3048
+HPA_PER_INHG = 33.8639
 
-
-# Functions to calculate perceived altitude
-
-def alt_perceived(altitude, pressure, temperature):
+def pressure_altitude(pressure):
     """
-    Calculate the perceived altitude based on the given altitude, pressure, and temperature.
-    
+    Pressure altitude: the altitude in the standard atmosphere with this pressure.
+
     Parameters:
-    altitude (float): The altitude in meters.
-    pressure (float): The pressure in hPa.
-    temperature (float): The temperature in Celsius.
-    
-    Returns:
-    float: The perceived altitude in meters.
-    """
-    # Constants
-    P0 = 1013.25  # sea level standard atmospheric pressure in hPa
-    T0 = 288.15   # sea level standard temperature in K
-    L = 0.0065    # temperature lapse rate in K/m
-    R = 287.05    # specific gas constant for dry air in J/(kg·K)
-    
-    # Convert temperature to Kelvin
-    T = temperature + 273.15
-    
-    # Calculate the perceived altitude using the barometric formula
-    perceived_altitude = (T0 / L) * (1 - (pressure / P0) ** ((R * L) / (R * T)))
-    
-    return perceived_altitude
+    pressure (float): Station pressure in hPa.
 
-def alt_perceived_2(altitude, pressure, temperature):
+    Returns:
+    float: Pressure altitude in meters.
     """
-    Calculate the perceived altitude based on the given altitude, pressure, and temperature.
-    
+    return 145366.45 * (1 - (pressure / 1013.25) ** 0.190284) * M_PER_FT
+
+def density_altitude(pressure, temperature):
+    """
+    Density altitude: the altitude in the standard atmosphere with this air density.
+    The drone performs (lift, battery use) as if it were at this altitude.
+
     Parameters:
-    altitude (float): The altitude in meters.
-    pressure (float): The pressure in hPa.
-    temperature (float): The temperature in Celsius.
-    
+    pressure (float): Station pressure in hPa.
+    temperature (float): Air temperature in Celsius.
+
     Returns:
-    float: The perceived altitude in meters.
+    float: Density altitude in meters.
     """
-    # Constants
-    P0 = 1013.25  # sea level standard atmospheric pressure in hPa
-    T0 = 288.15   # sea level standard temperature in K
-    L = 0.0065    # temperature lapse rate in K/m
-    R = 287.05    # specific gas constant for dry air in J/(kg·K)
-    
-    # Convert temperature to Kelvin
-    T = temperature + 273.15
-    
-    # Calculate the perceived altitude using the barometric formula
-    perceived_altitude = (T0 / L) * (1 - (pressure / P0) ** ((R * L) / (R * T)))
-    
-    return perceived_altitude
+    pressure_inhg = pressure / HPA_PER_INHG
+    temperature_rankine = (temperature + 273.15) * 1.8
+    return 145442.16 * (1 - (17.326 * pressure_inhg / temperature_rankine) ** 0.235) * M_PER_FT
 
-def alt_perceived_3(altitude, pressure, temperature):
-    """
-    Calculate the perceived altitude based on the given altitude, pressure, and temperature.
-    
-    Parameters:
-    altitude (float): The altitude in meters.
-    pressure (float): The pressure in hPa.
-    temperature (float): The temperature in Celsius.
-    
-    Returns:
-    float: The perceived altitude in meters.
-    """
-    # Constants
-    P0 = 1013.25  # sea level standard atmospheric pressure in hPa
-    T0 = 288.15   # sea level standard temperature in K
-    L = 0.0065    # temperature lapse rate in K/m
-    R = 287.05    # specific gas constant for dry air in J/(kg·K)
-    
-    # Convert temperature to Kelvin
-    T = temperature + 273.15
-    
-    # Calculate the perceived altitude using the barometric formula
-    perceived_altitude = (T0 / L) * (1 - (pressure / P0) ** ((R * L) / (R * T)))
-    
-    return perceived_altitude
-
-
+def alt_perceived(altitude=None, pressure=1013.25, temperature=15):
+    """Density altitude in meters (older name). altitude is not needed when pressure
+    is station pressure; kept so older calls still work."""
+    return density_altitude(pressure, temperature)

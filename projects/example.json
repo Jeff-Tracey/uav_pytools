@@ -1,0 +1,54 @@
+{
+  "site": {
+    "name": "example-site",
+    "lat": 32.82,
+    "lon": -117.05,
+    "elevation_m": 150,
+    "airport": ["KMYF", "KSAN"]
+  },
+  "mission": {
+    "drone": "DJI_Mavic_3M",
+    "image_type": "RGB",
+    "target_gsd_cm": 2.0
+  },
+  "drones": {
+    "DJI_Mavic_3M": {
+      "manufacturer": {
+        "_source": "https://enterprise.dji.com/mavic-3-m/specs",
+        "max_wind_ms": 12,
+        "min_temp_c": -10,
+        "max_temp_c": 40,
+        "max_precip_mm": 0
+      },
+      "personal": {
+        "max_wind_ms": 8,
+        "max_gust_ms": 10,
+        "min_temp_c": 5,
+        "max_temp_c": 35,
+        "max_precip_prob_pct": 20,
+        "min_visibility_m": 8000,
+        "min_sun_elevation_deg": 25,
+        "max_kp": 5
+      }
+    },
+    "DJI_Air_3S": {
+      "manufacturer": {
+        "_source": "https://www.dji.com/air-3s/specs",
+        "max_wind_ms": 12,
+        "min_temp_c": -10,
+        "max_temp_c": 40,
+        "max_precip_mm": 0
+      },
+      "personal": {
+        "max_wind_ms": 8,
+        "max_gust_ms": 10,
+        "min_temp_c": 5,
+        "max_temp_c": 35,
+        "max_precip_prob_pct": 20,
+        "min_visibility_m": 8000,
+        "min_sun_elevation_deg": 25,
+        "max_kp": 5
+      }
+    }
+  }
+}

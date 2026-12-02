@@ -18,7 +18,7 @@ pip install -r requirements.txt
 ```
 
 Core dependencies: `pandas`, `numpy`, `opencv-python`, `geopandas`, `geojson`,
-`shapely`. `ffprobe` (part of ffmpeg) required for `video_file_utils.py`.
+`shapely`, `requests`, `astral`. `ffprobe` (part of ffmpeg) required for `video_file_utils.py`.
 
 Python 3.8+
 
@@ -29,7 +29,7 @@ Python 3.8+
 ### `mission_planning/calc_drone_gsd.py`
 Calculate ground sample distance (GSD) from flight altitude (AGL), or the
 altitude needed to achieve a target GSD. Supports Mavic 3M RGB and Multispectral
-cameras, and DJI Air 2S. Camera specs are hardcoded from DJI documentation.
+cameras, and DJI Air 3S Wide and Tele. Camera specs are hardcoded from DJI documentation and photo EXIF.
 
 ```bash
 # GSD at 60m AGL for Mavic 3M multispectral
@@ -42,19 +42,37 @@ python calc_drone_gsd.py --drone DJI_Mavic_3M --image_type RGB --gsd 3.0
 python calc_drone_gsd.py --drone DJI_Mavic_3M --image_type Multispectral --agl 60 --gsd 3.0 --debug
 ```
 
-Options: `--drone` (DJI_Mavic_3M, DJI_Air_2S), `--image_type` (RGB, Multispectral,
+Options: `--drone` (DJI_Mavic_3M, DJI_Air_3S), `--image_type` (RGB, Multispectral,
 Wide, Tele), `--agl` (meters), `--gsd` (cm/px), `--debug`
 
 ---
 
+### `mission_planning/weather_windows.py`
+Score each forecast hour at a site as GO (within personal limits), CAUTION (past a personal limit, or data missing) or NO (past a manufacturer limit or a Part 107 rule), and list the GO windows. Uses the Open-Meteo forecast (wind speed and direction at flight altitude, gusts, rain, temperature, visibility, pressure and density altitude), TAF cloud ceilings from aviationweather.gov, the NOAA Kp forecast and sun elevation. Also notes whether the site needs ATC authorization at the planned altitude. Flight altitude comes from the target GSD via `calc_drone_gsd.py`. Needs an internet connection.
+
+Inputs are a project JSON file: site, airports with a TAF, mission (drone, image type, target GSD or `agl_m`), and manufacturer and personal limits for each drone. Copy `projects/example.json`; project files other than the example are gitignored because they contain site coordinates. The manufacturer limits in the example come from DJI's spec pages; check them against your manual.
+
+```bash
+python weather_windows.py ../projects/example.json
+python weather_windows.py ../projects/example.json --days 2 --csv windows.csv
+```
+
+Options: `--days` (1-16, default 3), `--all-hours` (include night), `--csv`
+
+Any output value can be given a limit in the project file as `max_<name>` or `min_<name>` (e.g. `max_density_alt_ft`).
+
+To do: fog flag (TAF weather codes), tide for marine sites (NOAA tides API), nearby airport frequencies.
+
+**Flight safety:** The mission weather tools are a planning aid only. They are not an official weather briefing and do not replace the remote pilot's own preflight assessment. The remote pilot in command is responsible for confirming weather, airspace, and all Part 107 requirements from official sources (e.g. https://aviationweather.gov) before every flight. The airspace note (Class G, LAANC, or DroneZone) comes from FAA airspace and UAS facility map data; confirm it in your LAANC app. TFRs and NOTAMs are not checked.
+
+---
+
 ### `mission_planning/perceived_altitude.py`
-Calculate perceived (density) altitude from true altitude, barometric pressure,
-and temperature. Useful for understanding drone performance at elevation or in
-non-standard atmospheric conditions. Currently a module (functions only, no CLI).
+Pressure altitude and density altitude (NWS formulas) from station pressure and temperature. Density altitude is the altitude the drone performs as if it were at; high on hot days or at high sites. Module only (no CLI); `weather_windows.py` uses it.
 
 ```python
-from perceived_altitude import alt_perceived
-density_alt = alt_perceived(altitude=500, pressure=980, temperature=25)
+from perceived_altitude import density_altitude, pressure_altitude
+density_alt_m = density_altitude(pressure=980, temperature=25)
 ```
 
 ---
@@ -289,6 +307,7 @@ types and dated directory naming (`YYYYMMDD_site-name_mission-type/`) to be adde
 ```
 Pre-mission
   └── mission_planning/calc_drone_gsd.py          # determine AGL for target GSD
+  └── mission_planning/weather_windows.py         # find flyable hours
 
 Post-mission (raw data in hand)
   └── data_management/flag_suspect_images.py      # check for bad images before processing
@@ -309,7 +328,6 @@ Video data
   for other DJI platforms.
 - `geojson_to_shapefile.py` and `video_file_utils.py` have hardcoded paths in
   their `__main__` blocks — edit before running.
-- `perceived_altitude.py` is a utility module; no CLI yet.
 
 ---
 

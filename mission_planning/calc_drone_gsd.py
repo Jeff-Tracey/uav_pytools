@@ -45,20 +45,24 @@ SPECS = {
             'image_height': 1944 # units = px
         }
     }, 
-    'DJI_Air_2S': { # Need to input specs
+    # Air 3S sources: https://www.dji.com/air-3s/specs (sensor type, diagonal FOV,
+    # equivalent focal length, max image size); EXIF of our own Air 3S photos
+    # (true focal length: FocalLength tag; cameras FC9113 = wide, FC9184 = tele).
+    # Sensor size = diagonal 2 * focal_length * tan(FOV / 2), split 4:3.
+    'DJI_Air_3S': {
         'Wide': {
-            'sensor_width': 6.17, # units = mm (sensor type 1/1.7 CMOS: Effective pixels 20MP)
-            'sensor_height': 4.55, # units = mm
-            'focal_length': 22.8, # units = mm (FOV - 88 degrees, equivalent 35mm format focal length 22mm)
-            'image_width': 5472, # units = px
-            'image_height': 3648 # units = px
+            'sensor_width': 12.5, # units = mm (sensor type 1-inch CMOS: Effective pixels 50MP)
+            'sensor_height': 9.37, # units = mm
+            'focal_length': 8.67, # units = mm (FOV - 84 degrees, equivalent 35mm format focal length 24mm)
+            'image_width': 8192, # units = px (50MP mode; 4096 x 3072 in 12MP mode)
+            'image_height': 6144 # units = px
         },
         'Tele': {
-            'sensor_width': 6.17, # units = mm (sensor type 1/1.7 CMOS: Effective pixels 20MP)
-            'sensor_height': 4.55, # units = mm
-            'focal_length': 88.8, # units = mm (FOV - 31 degrees, equivalent 35mm format focal length 88mm)
-            'image_width': 5472, # units = px
-            'image_height': 3648 # units = px
+            'sensor_width': 9.76, # units = mm (sensor type 1/1.3-inch CMOS: Effective pixels 48MP)
+            'sensor_height': 7.32, # units = mm
+            'focal_length': 19.35, # units = mm (FOV - 35 degrees, equivalent 35mm format focal length 70mm)
+            'image_width': 8064, # units = px
+            'image_height': 6048 # units = px
         }
     }
 }
@@ -84,7 +88,7 @@ if __name__ == '__main__':
     assert args.drone in SPECS, 'Drone not found'
     assert args.image_type in SPECS[args.drone], 'Image type not found'
     specs = SPECS[args.drone][args.image_type]
-    gsd = args.gsd / 100 # convert units to m/px
+    target_gsd = args.gsd / 100 # convert units to m/px
 
     # -----------------------------------------------------------------------------
     # given AGL, calculate GSD
@@ -99,7 +103,7 @@ if __name__ == '__main__':
     # given GSD, calculate AGL
     # -----------------------------------------------------------------------------
     print(f'{delin}Given GSD, calculate AGL for GSD = {args.gsd:.2f} cm/px{delin}')
-    agl_h, agl_w = AGLfromGSD(gsd, specs)
+    agl_h, agl_w = AGLfromGSD(target_gsd, specs)
     agl = min(agl_h, agl_w)
     print(f'AGL = {agl_w:.2f} m (w), {agl_h:.2f} m (h)')
     print(f'AGL = {agl:.2f} m')
